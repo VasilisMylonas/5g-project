@@ -60,6 +60,24 @@
 % because orange already means the SMS series in every chart.
 \setbeamercolor{alerted text}{fg=mDarkTeal}
 \setbeamerfont{alerted text}{series=\bfseries}
+% Metropolis' title page is a \paperheight-tall minipage, which overflows the plain frame by ~14pt
+% (Overfull \vbox). Same template, 14pt shorter; the content is centred by \vfill, so nothing moves visibly.
+\makeatletter
+\setbeamertemplate{title page}{
+  \begin{minipage}[b][\dimexpr\paperheight-14pt\relax]{\textwidth}
+    \ifx\inserttitlegraphic\@empty\else\usebeamertemplate*{title graphic}\fi
+    \vfill%
+    \ifx\inserttitle\@empty\else\usebeamertemplate*{title}\fi
+    \ifx\insertsubtitle\@empty\else\usebeamertemplate*{subtitle}\fi
+    \usebeamertemplate*{title separator}
+    \ifx\beamer@shortauthor\@empty\else\usebeamertemplate*{author}\fi
+    \ifx\insertdate\@empty\else\usebeamertemplate*{date}\fi
+    \ifx\insertinstitute\@empty\else\usebeamertemplate*{institute}\fi
+    \vfill
+    \vspace*{1mm}
+  \end{minipage}
+}
+\makeatother
 \algrenewcommand{\algorithmiccomment}[1]{\hfill{\footnotesize\textcolor{muted}{// #1}}}
 
 \newcommand{\muted}[1]{\textcolor{muted}{#1}}
@@ -80,7 +98,7 @@
 
 % ---------- title ----------
 \title{Πρόβλεψη κίνησης κινητού δικτύου}
-\subtitle{Ένα τετράγωνο του Μιλάνου, δύο μήνες δεδομένων, τρεις οικογένειες μοντέλων}
+\subtitle{Ένα τετράγωνο του Μιλάνου, δύο μήνες, τρεις οικογένειες μοντέλων}
 \author{Παναγιώτης Πολυμέρος, Βασίλης Μυλωνάς}
 \institute{Αρχιτεκτονικές Δικτύων Επόμενης Γενιάς, επιβλέπων Γιάννης Λακουμέντας}
 \date{}
@@ -171,6 +189,51 @@
 \note{Τα δεδομένα είναι Call Detail Records της Telecom Italia. Για SMS και κλήσεις γράφεται ένα CDR ανά γεγονός. Για το Internet γράφεται όταν ξεκινά ή τελειώνει μια σύνδεση, και ενδιάμεσα αν κρατήσει πάνω από 15 λεπτά ή περάσουν πάνω από 5 MB, οπότε ακολουθεί εν μέρει τον όγκο αλλά δεν είναι ο όγκος. Αθροίζουμε εισερχόμενα και εξερχόμενα, και όλους τους κωδικούς χώρας, γιατί εξυπηρετούνται από τους ίδιους σταθμούς βάσης. Η ανάλυση των δέκα λεπτών δεν αφήνει κανένα κενό και δίνει πάνω από οκτώ χιλιάδες σημεία ανά σειρά, όπως ζητά η εκφώνηση. Οι τιμές είναι κλιμακωμένες με μια κρυφή σταθερά, άρα ένα σφάλμα 50 δεν σημαίνει 50 Mbps ή 50 κλήσεις: τα σφάλματα τα διαβάζουμε σχετικά. Τέλος, η χρήση δεδομένων του 2013 ως εικόνα φορτίου 5G είναι υπόθεση εργασίας της εκφώνησης.}
 
 % =====================================================================
+\begin{frame}{Από τα αρχεία στις τρεις χρονοσειρές}
+  \centering
+  \begin{tikzpicture}[>={Stealth[length=2mm]},
+      chip/.style={fill=fillc, minimum height=0.85cm, text width=2.55cm, align=center, font=\scriptsize},
+      bar/.style={fill=inet, draw=none}]
+    % ---- pipeline ----
+    \node[chip] (a) at (1.35,0) {\textbf{62 αρχεία}\\ \textasciitilde 21\,GB, όλο το Μιλάνο};
+    \node[chip] (b) at (4.95,0) {\textbf{τετράγωνο 5060}\\ 108.653 γραμμές};
+    \node[chip] (c) at (8.55,0) {\textbf{$\Sigma$ ανά δεκάλεπτο}\\ σε όλες τις χώρες};
+    \node[chip, fill=ink, text=white] (d) at (12.15,0) {\textbf{8.928 × 3 σειρές}\\ 0 κενά};
+    \foreach \u/\v in {a/b, b/c, c/d} \draw[->, thick, quiet] (\u) -- (\v);
+
+    % ---- zoom: one interval ----
+    \node[anchor=west, font=\scriptsize, text=muted] at (-0.1,-1.05)
+      {Ένα δεκάλεπτο, Δευτέρα 4/11 12:00: Internet ανά κωδικό χώρας};
+    \foreach \lab/\v [count=\i] in {39 Ιταλία/879.2, 31/3.14, 34/2.14, 43/1.72, 33/0.85, 852/0.85, 355/0.43, 44/0.28} {
+      \pgfmathsetmacro{\yy}{-1.25-0.3*\i}
+      \pgfmathsetmacro{\ww}{max(0.03, 3.4*\v/879.2)}
+      \node[anchor=east, font=\tiny, text=muted] at (1.1,\yy) {\lab};
+      \fill[bar] (1.2,\yy-0.11) rectangle ++(\ww,0.22);
+    }
+    \node[anchor=west, font=\tiny\bfseries, text=white] at (1.25,-1.55) {99\%};
+    \draw[decorate, decoration={brace, amplitude=5pt}, quiet, thick] (4.75,-1.4) -- (4.75,-3.8);
+
+    \node[circle, fill=ink, text=white, font=\Large\bfseries, minimum size=0.95cm] (s) at (5.6,-2.6) {$\Sigma$};
+    \node[font=\large\bfseries, text=ink] (v) at (5.6,-3.55) {888,6};
+
+    \begin{scope}[shift={(7.2,-3.75)}]
+    \begin{axis}[deck, width=6.0cm, height=2.2cm, scale only axis,
+        xmin=0, xmax=24, xtick={0,6,12,18,24}, xticklabels={00:00,06:00,12:00,18:00,24:00},
+        ymin=0, ytick distance=500, title={\sInet, όλη η Δευτέρα 4/11, ανά δεκάλεπτο}]
+      \addplot[inet, line width=0.6pt] table[x=h, y=internet] {figs/day_internet.dat};
+      \addplot[only marks, mark=*, mark size=2.4pt, ink] coordinates {(12,888.6)};
+      \coordinate (pt) at (axis cs:12,888.6);
+    \end{axis}
+    \end{scope}
+    \draw[->, thick, quiet] (s.east) to[out=0, in=180] ([xshift=-3pt]pt);
+  \end{tikzpicture}
+
+  \vspace{0.4em}
+  \raggedright\scriptsize\muted{SMS και Calls: ίδια διαδικασία, με in + out. Κενό πεδίο = 0. Χρόνος: UTC $\to$ ώρα Ιταλίας. 10 λεπτά: η αρχική ανάλυση, χωρίς κενά.}
+\end{frame}
+\note{Πώς φτιάξαμε τις σειρές. Το dataset είναι 62 ημερήσια αρχεία, περίπου 21 GB για όλο το Μιλάνο. Το script κατεβάζει κάθε αρχείο, ελέγχει το checksum και κρατά μόνο τις γραμμές του τετραγώνου 5060: 108.653 γραμμές. Κάθε γραμμή αντιστοιχεί σε ένα δεκάλεπτο και έναν κωδικό χώρας, οπότε για κάθε δεκάλεπτο υπάρχουν κατά μέσο όρο περίπου 12 γραμμές. Αθροίζουμε σε όλους τους κωδικούς χώρας, γιατί ένας χρήστης σε roaming φορτώνει την κυψέλη όσο και ένας συνδρομητής, και αθροίζουμε εισερχόμενα και εξερχόμενα. Τα κενά πεδία σημαίνουν ότι δεν καταγράφηκε δραστηριότητα, οπότε γίνονται μηδέν. Ο χρόνος είναι σε ms από το epoch σε UTC και τον μετατρέπουμε σε ώρα Ιταλίας. Η εκφώνηση ζητά ανάλυση χωρίς κανένα κενό: στα δέκα λεπτά, που είναι η αρχική ανάλυση, και τα 8.928 δεκάλεπτα υπάρχουν, οπότε δεν χρειάζεται να αθροίσουμε σε χονδρότερη κλίμακα.}
+
+% =====================================================================
 \begin{frame}{Ο ημερήσιος κύκλος κυριαρχεί, οι γιορτές τον σπάνε}
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.62\textwidth}
@@ -214,71 +277,80 @@
 
 \begin{frame}{Μαθαίνουμε στο φθινόπωρο, ελέγχουμε στις γιορτές}
   \centering
-  \begin{tikzpicture}
-    \fill[ink]   (0,0) rectangle (9.65,0.75);
-    \fill[quiet] (9.65,0) rectangle (13.3,0.75);
-    \fill[muted] (8.68,0) rectangle (9.65,0.75);
-    \node[anchor=west, text=white, font=\small\bfseries] at (0.25,0.375) {Train, 46 ημέρες};
-    \node[anchor=center, text=white, font=\scriptsize] at (9.165,0.375) {valid.};
-    \node[anchor=west, text=white, font=\small\bfseries] at (9.85,0.375) {Test, 16 ημέρες};
-    \node[anchor=north west, text=muted, font=\scriptsize] at (0,-0.08) {01/11 έως 16/12/2013};
-    \node[anchor=north west, text=muted, font=\scriptsize] at (9.65,-0.08) {17/12 έως 01/01};
+  \begin{tikzpicture}[x=0.2145cm]
+    \fill[ink]   (0,0) rectangle (45,0.75);
+    \fill[muted] (40.5,0) rectangle (45,0.75);
+    \fill[quiet] (45,0) rectangle (62,0.75);
+    \node[anchor=west, text=white, font=\small\bfseries] at (1,0.375) {Train, 46 ημέρες};
+    \node[text=white, font=\scriptsize] at (42.75,0.375) {valid.};
+    \node[anchor=west, text=white, font=\small\bfseries] at (46,0.375) {Test, 16 ημέρες};
+    \node[anchor=north west, text=muted, font=\scriptsize] at (0,-0.5) {01/11};
+    \node[anchor=north, text=muted, font=\scriptsize] at (45,-0.5) {17/12};
+    \node[anchor=north east, text=muted, font=\scriptsize] at (62,-0.5) {01/01};
+    % holidays: train 1/11, 7-8/12; test 25-26/12, 1/1
+    \foreach \d in {0,36,37,54,55,61} \fill[ink] (\d+0.5,-0.22) circle (0.09cm);
+    \draw[muted, thin] (54.5,-0.32) -- (54.5,-0.9) node[below, font=\scriptsize, text=ink] {Χριστούγεννα};
+    \draw[muted, thin] (61.5,0.85) -- (61.5,1.25) node[above, font=\scriptsize, text=ink] {Πρωτοχρονιά};
+    \node[anchor=south, font=\scriptsize, text=muted] at (36.5,0.85) {αργίες \tikz\fill[ink] (0,0) circle (0.09cm);};
   \end{tikzpicture}
 
-  \vspace{1.4em}
-  \raggedright
-  \begin{itemize}
-    \item Χωρίζουμε \alert{στον χρόνο}: ένας τυχαίος διαχωρισμός θα έδινε στο μοντέλο τιμές από το μέλλον.
-    \item Το test είναι το τελευταίο τέταρτο της σειράς, σε ολόκληρες ημέρες.
-    \item Κάθε επιλογή (τάξη, αρχιτεκτονική, ποιο μοντέλο εκπροσωπεί κάθε οικογένεια) γίνεται \alert{μόνο στο train}: στο validation, τις τελευταίες ημέρες του.
-    \item Το test πέφτει πάνω σε Χριστούγεννα και Πρωτοχρονιά, που το train δεν έχει δει ποτέ. Αυτό θα αλλάξει ποιο μοντέλο κερδίζει.
-  \end{itemize}
+  \vspace{1.6em}
+  \large
+  Χωρίζουμε \alert{στον χρόνο}· κάθε επιλογή γίνεται στο validation, ποτέ στο test.\\[0.6em]
+  Το test πέφτει σε \alert{γιορτές που το train δεν έχει δει}.
 \end{frame}
-\note{Η εκφώνηση προτείνει 1/3 ή 1/4· κρατάμε το τελευταίο τέταρτο, στρογγυλεμένο σε ολόκληρες ημέρες ώστε το test να ξεκινά στα μεσάνυχτα. Για τα μοντέλα που χρειάζονται επιλογή, LSTM και TimesFM, κρατάμε τις τελευταίες τέσσερις με πέντε ημέρες του train ως validation. Το test δεν χρησιμοποιείται για καμία απόφαση. Επειδή καλύπτει τις γιορτές, ελέγχει και συνθήκες που κανένα μοντέλο δεν έχει δει.}
+\note{Η εκφώνηση προτείνει 1/3 ή 1/4· κρατάμε το τελευταίο τέταρτο, στρογγυλεμένο σε ολόκληρες ημέρες ώστε το test να ξεκινά στα μεσάνυχτα. Για τα μοντέλα που χρειάζονται επιλογή, LSTM και TimesFM, κρατάμε τις τελευταίες τέσσερις με πέντε ημέρες του train ως validation. Το test δεν χρησιμοποιείται για καμία απόφαση. Επειδή καλύπτει τις γιορτές, ελέγχει και συνθήκες που κανένα μοντέλο δεν έχει δει. Ένας τυχαίος διαχωρισμός θα έδινε στο μοντέλο τιμές από το μέλλον. Οι κουκκίδες είναι οι αργίες: στο train μόνο μεμονωμένες, στο test ολόκληρη εορταστική περίοδος, που θα αλλάξει ποιο μοντέλο κερδίζει.}
 
 % =====================================================================
 \begin{frame}{Ίδια rolling διαδικασία για κάθε μοντέλο}
   \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.42\textwidth}
-      \begin{block}{Rolling πρόβλεψη}
-        \small
-        \begin{algorithmic}
-          \State ιστορικό $\gets$ train
-          \For{κάθε σημείο $t$ του test}
-            \State δώσε στο μοντέλο το ιστορικό
-            \State πρόβλεψη $\hat y_{t}, \dots, \hat y_{t+4}$
-            \State πρόσθεσε την \textbf{πραγματική} $y_t$
-          \EndFor
-        \end{algorithmic}
-      \end{block}
-      \figcap{Siami-Namini et al., ICMLA 2018.}
-      \small
-      \begin{itemize}
-        \item Short-term: το πρώτο βήμα, από κάθε σημείο.
-        \item Long-term: και τα πέντε βήματα, από κάθε πέμπτο σημείο, ώστε κάθε τιμή να μετρά μία φορά.
-      \end{itemize}
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}[c/.style={minimum width=0.34cm, minimum height=0.45cm, inner sep=0pt}]
+        \foreach \r in {0,1,2} {
+          \pgfmathsetmacro{\yy}{-0.8*\r}
+          \pgfmathsetmacro{\xe}{3.8+0.38*\r}
+          \fill[ink] (0,\yy) rectangle (\xe,\yy+0.45);
+          \ifnum\r>0 \fill[quiet] (\xe-0.38,\yy) rectangle (\xe,\yy+0.45); \fi
+          \node[anchor=east, font=\scriptsize, text=muted] at (-0.08,\yy+0.225) {$t{+}\r$};
+          \foreach \k in {0,...,4}
+            \draw[rule, fill=fillc] (\xe+0.04+0.38*\k,\yy) rectangle ++(0.34,0.45);
+          \draw[ink, line width=1pt] (\xe+0.04,\yy) rectangle ++(0.34,0.45);
+        }
+        \node[text=white, font=\scriptsize\bfseries] at (1.9,0.225) {ιστορικό};
+        \draw[decorate, decoration={brace, amplitude=4pt}, muted] (3.84,0.55) -- (5.74,0.55)
+          node[midway, above=4pt, font=\scriptsize, text=ink] {$H = 5$};
+        \node[font=\scriptsize, text=ink, anchor=south] at (4.01,1.15) {$h = 1$};
+        \draw[muted, thin] (4.01,1.15) -- (4.01,0.48);
+        % legend
+        \begin{scope}[yshift=-2.55cm, font=\scriptsize]
+          \fill[ink] (0,0) rectangle (0.3,0.3); \node[anchor=west] at (0.35,0.15) {ιστορικό};
+          \fill[quiet] (1.9,0) rectangle (2.2,0.3); \node[anchor=west] at (2.25,0.15) {νέα \textbf{πραγματική} τιμή};
+          \draw[rule, fill=fillc] (5.1,0) rectangle (5.4,0.3); \node[anchor=west] at (5.45,0.15) {πρόβλεψη};
+        \end{scope}
+      \end{tikzpicture}
+      \figcap{Siami-Namini et al., ICMLA 2018. $h = 1$ από κάθε σημείο, $H = 5$ από κάθε πέμπτο.}
     \end{column}
-    \begin{column}{0.54\textwidth}
+    \begin{column}{0.42\textwidth}
       \small
-      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.69\textwidth}@{}}
+      \begin{tabular}{@{}ll@{}}
         \toprule
-        Μοντέλο & «Δώσε το ιστορικό» σημαίνει \\
+        Μοντέλο & Ιστορικό \\
         \midrule
-        ARIMA-x & νέο fit σε όλο το ιστορικό \\
-        LSTM & οι τελευταίες $w$ τιμές ως είσοδος \\
-        TimesFM & οι τελευταίες 1024 τιμές ως context \\
+        ARIMA-x & νέο fit σε όλο \\
+        LSTM & τελευταίες $w$ τιμές \\
+        TimesFM & τελευταίες 1024 \\
         \midrule
-        \muted{Naive} & \muted{«όπως τώρα»: $\hat y_{t+j} = y_{t-1}$} \\
-        \muted{Seasonal naive} & \muted{«όπως χθες»: $\hat y_{t} = y_{t-144}$} \\
+        \muted{Naive} & \muted{$\hat y_{t+j} = y_{t-1}$} \\
+        \muted{Seasonal naive} & \muted{$\hat y_{t} = y_{t-144}$} \\
         \bottomrule
       \end{tabular}
-      \vspace{0.6em}
+      \vspace{1em}
 
-      Ένα μοντέλο αξίζει μόνο αν νικά τον κανόνα \alert{«η κίνηση θα μείνει όπως είναι»}.
+      Αξίζει μόνο ό,τι νικά το \alert{«όπως τώρα»}.
     \end{column}
   \end{columns}
 \end{frame}
-\note{Αυτή είναι η τεχνική rolling window του άρθρου των Siami-Namini. Από κάθε σημείο του test προβλέπουμε, και μετά δίνουμε στο μοντέλο την πραγματική τιμή, όπως ένα δίκτυο που μετρά συνεχώς το φορτίο. Η ίδια διαδικασία, ίδια σημεία και ίδιοι ορίζοντες, ισχύει για όλα τα μοντέλα, ώστε η σύγκριση να είναι δίκαιη. Τι σημαίνει «δώσε το ιστορικό» διαφέρει: το ARIMA-x ξαναεκτιμάται κάθε φορά, το LSTM εκπαιδεύεται μία φορά και διαβάζει ένα παράθυρο, το TimesFM διαβάζει ένα μεγάλο context. Μαζί βάζουμε δύο κανόνες που δεν κοστίζουν τίποτα· 144 δεκάλεπτα είναι μία ημέρα. Στα δέκα λεπτά η τελευταία τιμή είναι ήδη πολύ καλή πρόβλεψη, οπότε αυτός είναι ο πραγματικός αντίπαλος.}
+\note{Αυτή είναι η τεχνική rolling window του άρθρου των Siami-Namini. Από κάθε σημείο του test προβλέπουμε, και μετά δίνουμε στο μοντέλο την πραγματική τιμή, όπως ένα δίκτυο που μετρά συνεχώς το φορτίο. Η ίδια διαδικασία, ίδια σημεία και ίδιοι ορίζοντες, ισχύει για όλα τα μοντέλα, ώστε η σύγκριση να είναι δίκαιη. Τι σημαίνει «δώσε το ιστορικό» διαφέρει: το ARIMA-x ξαναεκτιμάται κάθε φορά, το LSTM εκπαιδεύεται μία φορά και διαβάζει ένα παράθυρο, το TimesFM διαβάζει ένα μεγάλο context. Μαζί βάζουμε δύο κανόνες που δεν κοστίζουν τίποτα· 144 δεκάλεπτα είναι μία ημέρα. Στα δέκα λεπτά η τελευταία τιμή είναι ήδη πολύ καλή πρόβλεψη, οπότε αυτός είναι ο πραγματικός αντίπαλος. Στο σχήμα: σε κάθε βήμα το ιστορικό μεγαλώνει κατά μία πραγματική τιμή και ξαναπροβλέπουμε. Για το short-term μετράμε το πρώτο βήμα από κάθε σημείο· για το long-term και τα πέντε βήματα, από κάθε πέμπτο σημείο, ώστε κάθε τιμή να μετρά μία φορά.}
 
 % #####################################################################
 \section{ARIMA}
@@ -445,33 +517,32 @@
 % =====================================================================
 \begin{frame}{Τα κατάλοιπα είναι σχεδόν θόρυβος, αλλά το SARIMA είναι αργό}
   \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.5\textwidth}
-      \textbf{Διαγνωστικός έλεγχος στο train}
-      \vspace{0.3em}
-
+    \begin{column}{0.44\textwidth}
       \small
       \begin{itemize}
-        \item Αυτοσυσχέτιση καταλοίπων \alert{κάτω από 0,1} σε κάθε υστέρηση: η δομή έχει πιαστεί.
-        \item \alert{Βαριές ουρές}: λίγες απρόβλεπτες αιχμές.
-        \item Τη μέρα τα σφάλματα είναι \alert{μεγαλύτερα} από τη νύχτα. Θα φανεί στα διαστήματα πρόβλεψης.
-        \item Στο SARIMA $\Theta_1 \approx -1$: μαθαίνει ένα σταθερό σχήμα ημέρας, την ίδια ιδέα με το Fourier.
+        \item $|\text{ACF}|$ καταλοίπων \alert{< 0,1}: η δομή έχει πιαστεί.
+        \item Βαριές ουρές, μεγαλύτερα σφάλματα \alert{τη μέρα}.
+        \item SARIMA: $\Theta_1 \approx -1$, ένα σταθερό σχήμα ημέρας, όπως το Fourier.
       \end{itemize}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \textbf{Κόστος ενός fit}
-      \vspace{0.5em}
+    \begin{column}{0.53\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[deck, xbar, xmode=log, log origin=infty, width=0.55\linewidth, height=1.7cm, scale only axis,
+            xmin=1, xmax=3e6, ymin=0.4, ymax=3.6, ytick={1,2,3},
+            yticklabels={SARIMA rolling, SARIMA, ARIMA-x}, y tick label style={font=\scriptsize, text=text},
+            xtick={1,60,3600,86400,2592000}, xticklabels={1 s, 1 λ., 1 ώρα, 1 μέρα, 1 μήνας},
+            bar width=0.32cm, bar shift=0pt, nodes near coords, point meta=explicit symbolic,
+            nodes near coords style={font=\scriptsize\bfseries, text=ink, anchor=west},
+            title={Χρόνος υπολογισμού (λογαριθμική κλίμακα)}]
+          \addplot[fill=quiet, draw=none] coordinates {(11,3) [\textasciitilde 11 s]};
+          \addplot[fill=ink, draw=none] coordinates {(1313,2) [\textasciitilde 22 λεπτά]};
+          \addplot[fill=ink, draw=none] coordinates {(3.0e6,1) [\textasciitilde 1 μήνας]};
+        \end{axis}
+      \end{tikzpicture}
+      \figcap{Ένα fit, και το SARIMA με ένα fit για κάθε ένα από τα 2.304 σημεία του test.}
+      \vspace{0.4em}
 
-      \begin{tabular}{@{}lr@{}}
-        SARIMA & \alert{\large\textasciitilde 22 λεπτά} \\[3pt]
-        ARIMA-x & \large\textasciitilde 11 δευτερόλεπτα \\
-      \end{tabular}
-      \vspace{0.6em}
-
-      \small
-      Η rolling διαδικασία θέλει ένα fit ανά σημείο του test: για το SARIMA περίπου \alert{έναν μήνα} ανά σειρά.
-      \vspace{0.6em}
-
-      \muted{Στη σύγκριση την οικογένεια ARIMA την εκπροσωπεί το ARIMA-x.}
+      \small\muted{Στη σύγκριση την οικογένεια ARIMA την εκπροσωπεί το ARIMA-x.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -510,31 +581,37 @@
 
 % =====================================================================
 \begin{frame}{Πώς ρυθμίσαμε το LSTM}
-  \small
-  \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Είσοδος: ένα παράθυρο}
-        Οι τελευταίες $w$ τιμές: $w = 10$ (της εκφώνησης) ή $w = 144$ (μία ημέρα). Για το long-term βγάζει \alert{και τις 5 τιμές μαζί}, οπότε ένα λάθος δεν γίνεται είσοδος στο επόμενο βήμα.
-      \end{block}
-      \begin{block}{Κανονικοποίηση min-max}
-        \[ \tilde y_t = \frac{y_t - y_{\min}}{y_{\max} - y_{\min}} \in [0, 1] \]
-        και το αντίστροφο στην έξοδο. Τα όρια \alert{μόνο από το train}, αλλιώς θα «ήξερε» την αιχμή της Πρωτοχρονιάς.
-      \end{block}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Από-περιοδικοποίηση (προαιρετική)}
-        \[ r_t = y_t - S_t \;\longrightarrow\; \text{LSTM} \;\longrightarrow\; \hat y_t = \hat r_t + S_t \]
-        $S_t$: η μέση τιμή για τον ίδιο τύπο ημέρας και την ίδια ώρα. Το δίκτυο μαθαίνει μόνο τις αποκλίσεις.
-      \end{block}
-      \begin{block}{Δίκτυο}
-        2 στρώματα, \textasciitilde 50 χιλ. παράμετροι, early stopping στο validation.
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vspace{0.3em}
-  \alert{24 δίκτυα}: 3 σειρές × 2 παράθυρα × με ή χωρίς από-περιοδικοποίηση × 2 ορίζοντες.
+  \centering
+  \begin{tikzpicture}[node distance=0.26cm, >={Stealth[length=1.8mm]},
+      st/.style={fill=fillc, text width=1.2cm, minimum height=1.05cm, align=center, font=\scriptsize, inner sep=3pt},
+      opt/.style={st, fill=none, draw=quiet, dashed},
+      io/.style={circle, fill=fillc, font=\small, minimum size=0.8cm, inner sep=0pt}]
+    \node[io] (y) {$y_t$};
+    \node[opt, right=of y] (s1) {$-\,S_t$};
+    \node[st, right=of s1] (mm) {min-max\\$[0,1]$};
+    \node[st, fill=ink, text=white, right=of mm, text width=1.55cm] (l) {\textbf{LSTM}\\ παράθυρο $w$};
+    \node[st, right=of l, text width=1.5cm] (inv) {αντίστροφο};
+    \node[opt, right=of inv] (s2) {$+\,S_t$};
+    \node[io, right=of s2] (yh) {$\hat y$};
+    \foreach \u/\v in {y/s1, s1/mm, mm/l, l/inv, inv/s2, s2/yh} \draw[->, thick, quiet] (\u) -- (\v);
+    \node[below=3pt of s1, font=\tiny, text=muted, align=center] {προφίλ: ίδιος τύπος\\ημέρας και ώρα};
+    \node[below=3pt of mm, font=\tiny, text=muted, align=center] {όρια μόνο\\από το train};
+    \node[below=3pt of l, font=\tiny, text=muted, align=center] {$w = 10$ ή $144$\\2 × 64, \textasciitilde 50 χιλ. παρ.};
+    \node[above=3pt of l, font=\tiny, text=muted] {1 ή 5 τιμές μαζί};
+    \node[above=3pt of s1, font=\tiny, text=muted] {προαιρετικό};
+
+    % 24 networks: colour = series
+    \begin{scope}[yshift=-2.6cm, xshift=1.6cm]
+      \foreach \c [count=\i from 0] in {inet, sms, calls}
+        \foreach \j in {0,...,7}
+          \fill[\c] (\j*0.36 + \i*3.2, 0) rectangle ++(0.3,0.3);
+      \node[anchor=west, font=\small] at (9.8,0.15) {\textbf{24 δίκτυα}};
+      \node[anchor=north west, font=\scriptsize, text=muted] at (0,-0.08)
+        {ανά σειρά: 2 παράθυρα × με/χωρίς $S_t$ × 2 ορίζοντες · early stopping στο validation};
+    \end{scope}
+  \end{tikzpicture}
 \end{frame}
-\note{Σε αντίθεση με την ARIMA, εδώ το παράθυρο είναι πραγματική επιλογή, γιατί το δίκτυο βλέπει μόνο ό,τι είναι μέσα του. Δοκιμάσαμε το παράθυρο της εκφώνησης, 100 λεπτά, και μία ολόκληρη ημέρα. Η κανονικοποίηση χρειάζεται γιατί οι πύλες κορεννύνται με μεγάλες τιμές: με τιμές της τάξης του χιλίου θα κολλούσαν στο μηδέν ή στο ένα. Η από-περιοδικοποίηση είναι η ίδια ιδέα με το ARIMA-x: αφαιρούμε το γνωστό σχήμα της ημέρας και το δίκτυο μαθαίνει μόνο τις αποκλίσεις. Για το μικρό παράθυρο είναι ο μόνος τρόπος να ξέρει ότι σε μία ώρα έρχεται η μεσημεριανή αιχμή. Μπορεί όμως να βλάψει όταν το μέλλον δεν μοιάζει με το παρελθόν, όπως στις γιορτές. Η εκπαίδευση γίνεται με MSE και Adam, και σταματά όταν το validation δεν βελτιώνεται.}
+\note{Σε αντίθεση με την ARIMA, εδώ το παράθυρο είναι πραγματική επιλογή, γιατί το δίκτυο βλέπει μόνο ό,τι είναι μέσα του. Δοκιμάσαμε το παράθυρο της εκφώνησης, 100 λεπτά, και μία ολόκληρη ημέρα. Η κανονικοποίηση χρειάζεται γιατί οι πύλες κορεννύνται με μεγάλες τιμές: με τιμές της τάξης του χιλίου θα κολλούσαν στο μηδέν ή στο ένα. Η από-περιοδικοποίηση είναι η ίδια ιδέα με το ARIMA-x: αφαιρούμε το γνωστό σχήμα της ημέρας και το δίκτυο μαθαίνει μόνο τις αποκλίσεις. Για το μικρό παράθυρο είναι ο μόνος τρόπος να ξέρει ότι σε μία ώρα έρχεται η μεσημεριανή αιχμή. Μπορεί όμως να βλάψει όταν το μέλλον δεν μοιάζει με το παρελθόν, όπως στις γιορτές. Η εκπαίδευση γίνεται με MSE και Adam, και σταματά όταν το validation δεν βελτιώνεται. Τα όρια της κανονικοποίησης υπολογίζονται μόνο στο train, αλλιώς το δίκτυο θα «ήξερε» την αιχμή της Πρωτοχρονιάς. Για το long-term το δίκτυο βγάζει και τις πέντε τιμές μαζί, οπότε ένα λάθος δεν γίνεται είσοδος στο επόμενο βήμα. Το δίκτυο έχει 2 στρώματα των 64 μονάδων, περίπου 50 χιλιάδες παραμέτρους. Συνολικά 24 δίκτυα: 3 σειρές, 2 παράθυρα, με ή χωρίς από-περιοδικοποίηση, 2 ορίζοντες.}
 
 % =====================================================================
 \begin{frame}{Στο validation η από-περιοδικοποίηση βοηθά}
@@ -602,8 +679,8 @@
     \begin{column}{0.48\textwidth}
       \small
       \begin{itemize}
-        \item Προεκπαιδευμένο \alert{μία φορά} από τη Google σε τεράστιο όγκο ετερογενών χρονοσειρών.
-        \item Η attention συγκρίνει \alert{άμεσα} το τώρα με την ίδια ώρα πριν από μία εβδομάδα. Το LSTM πρέπει να το κουβαλήσει στη μνήμη του.
+        \item Προεκπαιδευμένο \alert{μία φορά}, σε πολλές χρονοσειρές.
+        \item Attention: \alert{άμεση} σύγκριση με πριν μία εβδομάδα.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -626,13 +703,23 @@
 \begin{frame}{Zero-shot ή fine-tuning}
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.52\textwidth}
-      \textbf{Zero-shot.} Του δίνουμε τις τελευταίες τιμές (\textasciitilde 7 ημέρες) και τις συνεχίζει, \alert{χωρίς καμία εκπαίδευση}, όπως ένα prompt.
-      \vspace{0.7em}
+      \textbf{Zero-shot}: \textasciitilde 7 ημέρες context, \alert{καμία εκπαίδευση}.
+      \vspace{0.5em}
 
-      \textbf{Fine-tuning.} Εκπαιδεύουμε μόνο τα δύο τελευταία στρώματα, \alert{\textasciitilde 10\%} του μοντέλου, με μικρό learning rate: \textasciitilde 27 λεπτά ανά σειρά σε CPU.
-      \vspace{0.7em}
+      \textbf{Fine-tuning}: μόνο τα 2 τελευταία στρώματα.
+      \vspace{0.9em}
 
-      \small\muted{Ένα πλήρες fine-tuning σε λίγες χιλιάδες σημεία κινδυνεύει να «ξεχάσει» όσα έμαθε το μοντέλο.}
+      \begin{tikzpicture}
+        \foreach \i in {0,...,17} \fill[fillc] (\i*0.25,0) rectangle ++(0.2,1.1);
+        \foreach \i in {18,19} \fill[ink] (\i*0.25,0) rectangle ++(0.2,1.1);
+        \fill[ink] (5.05,0) rectangle ++(0.45,1.1);
+        \node[text=white, font=\tiny, rotate=90] at (5.275,0.55) {head};
+        \draw[decorate, decoration={brace, mirror, amplitude=4pt}, muted] (0,-0.08) -- (4.45,-0.08)
+          node[midway, below=5pt, font=\scriptsize, text=muted] {18 στρώματα, παγωμένα};
+        \draw[decorate, decoration={brace, mirror, amplitude=4pt}, ink] (4.5,-0.08) -- (5.5,-0.08)
+          node[midway, below=5pt, font=\scriptsize, text=ink, align=center] {\textasciitilde 10\%\\ εκπαιδεύονται};
+      \end{tikzpicture}
+      \figcap{\textasciitilde 27 λεπτά ανά σειρά σε CPU.}
     \end{column}
     \begin{column}{0.44\textwidth}
       \begin{tikzpicture}
@@ -648,51 +735,58 @@
           \addplot[fill=calls, draw=none] coordinates {(-21.8,1) [−22\%]};
         \end{axis}
       \end{tikzpicture}
-      \figcap{Σε σχέση με το zero-shot, στις τελευταίες ημέρες του train.}
+      \figcap{Σε σχέση με το zero-shot.}
       \vspace{0.4em}
 
-      \small Το validation διαλέγει το \alert{fine-tuned} ως εκπρόσωπο. Το zero-shot το κρατάμε για σύγκριση.
+      \small Το validation διαλέγει το \alert{fine-tuned}.
     \end{column}
   \end{columns}
 \end{frame}
-\note{Η εκφώνηση ζητά αποτελέσματα με και χωρίς fine-tuning, για τους δύο ορίζοντες. Στο zero-shot το μοντέλο δεν βλέπει καθόλου εκπαίδευση στα δεδομένα μας. Στο fine-tuning εκπαιδεύουμε τα δύο τελευταία από τα είκοσι στρώματα με την ίδια loss της προεκπαίδευσης, σε τυχαία παράθυρα του train, και κρατάμε τα βάρη με το μικρότερο validation loss. Το fine-tuning μειώνει το σφάλμα του validation σε όλες τις σειρές, οπότε εκπρόσωπος της οικογένειας είναι το fine-tuned. Όπως και στο LSTM όμως, το validation είναι κανονικές μέρες.}
+\note{Η εκφώνηση ζητά αποτελέσματα με και χωρίς fine-tuning, για τους δύο ορίζοντες. Στο zero-shot το μοντέλο δεν βλέπει καθόλου εκπαίδευση στα δεδομένα μας. Στο fine-tuning εκπαιδεύουμε τα δύο τελευταία από τα είκοσι στρώματα με την ίδια loss της προεκπαίδευσης, σε τυχαία παράθυρα του train, και κρατάμε τα βάρη με το μικρότερο validation loss. Το fine-tuning μειώνει το σφάλμα του validation σε όλες τις σειρές, οπότε εκπρόσωπος της οικογένειας είναι το fine-tuned. Όπως και στο LSTM όμως, το validation είναι κανονικές μέρες. Ένα πλήρες fine-tuning σε λίγες χιλιάδες σημεία κινδυνεύει να «ξεχάσει» όσα έμαθε το μοντέλο, γι' αυτό εκπαιδεύουμε μόνο περίπου το 10\%. Το zero-shot το κρατάμε για σύγκριση.}
 
 % #####################################################################
 \section{Αποτελέσματα}
 % #####################################################################
 
 \begin{frame}{Τέσσερις μετρικές, και τι λέει η καθεμία}
+  \providecommand{\yes}{\tikz\fill[ink] (0,0) circle (0.1);}
+  \providecommand{\no}{\tikz\draw[quiet, line width=0.8pt] (0,0) circle (0.09);}
   \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.5\textwidth}
+    \begin{column}{0.44\textwidth}
       \small
-      Με $e_t = y_t - \hat y_t$ στα $n$ σημεία του test:
+      Με $e_t = y_t - \hat y_t$:
       \[
-        \text{RMSE} = \sqrt{\tfrac1n \textstyle\sum_t e_t^2}, \qquad
-        \text{MAE} = \tfrac1n \textstyle\sum_t |e_t|
+        \text{RMSE} = \sqrt{\tfrac1n \textstyle\sum e_t^2}, \qquad
+        \text{MAE} = \tfrac1n \textstyle\sum |e_t|
       \]
       \[
-        \text{MAPE} = \tfrac{100}{n} \textstyle\sum_t \left|\dfrac{e_t}{y_t}\right|
+        \text{MAPE} = \tfrac{100}{n} \textstyle\sum \left|\dfrac{e_t}{y_t}\right|
       \]
       \[
-        \text{MASE} = \frac{\tfrac1n \sum_t |e_t|}{\tfrac{1}{n_{\text{tr}} - 144} \sum_{t} |y_t - y_{t-144}|}
+        \text{MASE} = \frac{\text{MAE}}{\text{MAE του «όπως χθες» στο train}}
       \]
-      \figcap{Ο παρονομαστής: το σφάλμα του «όπως χθες» στο train.}
     \end{column}
-    \begin{column}{0.47\textwidth}
-      \small
-      \begin{itemize}
-        \item \textbf{RMSE, MAE}: στις μονάδες της σειράς, που εδώ \alert{δεν έχουν φυσική σημασία}. Το RMSE τιμωρεί περισσότερο τις αιχμές.
-        \item \textbf{MAPE}: σχετικό σφάλμα, αλλά \alert{εκρήγνυται} τη νύχτα, όταν $y_t \to 0$ στα SMS και Calls.
-        \item \textbf{MASE}: πόσο από το σφάλμα του «όπως χθες» κάνουμε. Το $0{,}3$ σημαίνει 30\%.
-      \end{itemize}
-      \vspace{0.3em}
-      \begin{block}{Γιατί MASE}
-        Δεν εξαρτάται από την κλίμακα ούτε από την κρυφή σταθερά, δεν εκρήγνυται, και \alert{συγκρίνει σειρές} μεταξύ τους.
-      \end{block}
+    \begin{column}{0.53\textwidth}
+      \small\centering\setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        & RMSE & MAE & MAPE & MASE \\
+        \midrule
+        αντέχει $y \to 0$          & \yes & \yes & \no  & \yes \\
+        ανεξάρτητη κλίμακας        & \no  & \no  & \yes & \yes \\
+        συγκρίνει σειρές           & \no  & \no  & \yes & \yes \\
+        έχει σημείο αναφοράς       & \no  & \no  & \no  & \yes \\
+        τιμωρεί τις αιχμές         & \yes & \no  & \no  & \no  \\
+        \bottomrule
+      \end{tabular}
+      \vspace{1em}
+
+      \raggedright
+      \alert{MASE} = κύρια μετρική: $0{,}3$ σημαίνει \alert{30\%} του σφάλματος του «όπως χθες».
     \end{column}
   \end{columns}
 \end{frame}
-\note{Τα RMSE και MAE είναι στις μονάδες της σειράς, αλλά οι τιμές είναι κλιμακωμένες με άγνωστη σταθερά, οπότε ερμηνεύονται μόνο σχετικά: ένα MAE 29 όταν η κορυφή είναι γύρω στο 1200 είναι περίπου 2\% της κορυφής. Το RMSE δίνει μεγαλύτερο βάρος στα μεγάλα σφάλματα. Η MAPE αποτυγχάνει εδώ: στα Calls υπάρχουν εκατοντάδες δεκάλεπτα με τιμή κάτω από 1, όπου η MAPE φτάνει τις δεκάδες χιλιάδες τοις εκατό, οπότε ένα σφάλμα 2 μονάδων στις 4 το πρωί μετράει όσο εκατοντάδες σφάλματα το μεσημέρι. Στο Internet, που δεν πλησιάζει ποτέ το μηδέν, είναι αξιόπιστη. Η MASE διαιρεί το MAE με μία σταθερά, το σφάλμα του κανόνα «όπως χθες» στο train. Η σταθερά της ανωνυμοποίησης απλοποιείται, δεν εκρήγνυται τη νύχτα, είναι συμμετρική, και επιτρέπει να συγκρίνουμε Internet με SMS με έναν αριθμό. Γι' αυτό είναι η κύρια μετρική μας. Όλες οι μετρικές είναι στις εφεδρικές διαφάνειες.}
+\note{Τα RMSE και MAE είναι στις μονάδες της σειράς, αλλά οι τιμές είναι κλιμακωμένες με άγνωστη σταθερά, οπότε ερμηνεύονται μόνο σχετικά: ένα MAE 29 όταν η κορυφή είναι γύρω στο 1200 είναι περίπου 2\% της κορυφής. Το RMSE δίνει μεγαλύτερο βάρος στα μεγάλα σφάλματα. Η MAPE αποτυγχάνει εδώ: στα Calls υπάρχουν εκατοντάδες δεκάλεπτα με τιμή κάτω από 1, όπου η MAPE φτάνει τις δεκάδες χιλιάδες τοις εκατό, οπότε ένα σφάλμα 2 μονάδων στις 4 το πρωί μετράει όσο εκατοντάδες σφάλματα το μεσημέρι. Στο Internet, που δεν πλησιάζει ποτέ το μηδέν, είναι αξιόπιστη. Η MASE διαιρεί το MAE με μία σταθερά, το σφάλμα του κανόνα «όπως χθες» στο train. Η σταθερά της ανωνυμοποίησης απλοποιείται, δεν εκρήγνυται τη νύχτα, είναι συμμετρική, και επιτρέπει να συγκρίνουμε Internet με SMS με έναν αριθμό. Γι' αυτό είναι η κύρια μετρική μας. Όλες οι μετρικές είναι στις εφεδρικές διαφάνειες. Στον πίνακα, γεμάτος κύκλος σημαίνει ότι η μετρική έχει την ιδιότητα. Η MAPE στα SMS και τα Calls εκρήγνυται τη νύχτα, όταν η τιμή πλησιάζει το μηδέν.}
 
 % =====================================================================
 \begin{frame}{Το TimesFM έχει το μικρότερο σφάλμα παντού}
@@ -717,12 +811,48 @@
   \vspace{0.5em}
   \raggedright\small
   \begin{itemize}
-    \item Πρώτο σε κάθε σειρά, ορίζοντα και μετρική (εκτός MAPE). Η zero-shot εκδοχή, \alert{χωρίς καμία εκπαίδευση}, είναι ακόμη λίγο καλύτερη.
+    \item Πρώτο σε MASE και MAE παντού· στο RMSE μόνο στα SMS 50' το Naive είναι οριακά καλύτερο. Το zero-shot, \alert{χωρίς καμία εκπαίδευση}, είναι ακόμη λίγο καλύτερο.
     \item Το ARIMA-x είναι λίγο καλύτερο από το Naive. Το LSTM του validation είναι \alert{χειρότερο από το Naive} σε 5 από τις 6 στήλες.
     \item Η δυσκολία είναι ίδια για όλα: Internet < Calls < SMS.
   \end{itemize}
 \end{frame}
-\note{Στον πίνακα η MASE στο test για τους εκπροσώπους. Η seasonal naive είναι παντού τελευταία, πάνω από 1, γιατί ο κανόνας «όπως χθες» αποτυγχάνει στις γιορτές και στη μετάβαση προς το Σαββατοκύριακο. Το TimesFM fine-tuned είναι πρώτο σε όλες τις στήλες, και η zero-shot εκδοχή, στην τελευταία γραμμή, είναι ακόμη καλύτερη: το fine-tuning βοήθησε στο validation αλλά όχι στο test. Το LSTM εδώ είναι 9 έως 38\% χειρότερο από το ARIMA-x, το αντίθετο από το 84 έως 87\% υπέρ του LSTM στο άρθρο των Siami-Namini. Οι σειρές μας είναι κυρίως γραμμικές και περιοδικές, ενώ οι οικονομικές σειρές του άρθρου έχουν τάσεις· το ARIMA-x ξέρει επιπλέον το ημερολόγιο και ξαναεκτιμάται σε κάθε βήμα· και το test μας έχει γιορτές. Τα SMS είναι τα δυσκολότερα, λόγω των απρόβλεπτων αιχμών.}
+\note{Στον πίνακα η MASE στο test για τους εκπροσώπους. Η seasonal naive είναι παντού τελευταία, πάνω από 1, γιατί ο κανόνας «όπως χθες» αποτυγχάνει στις γιορτές και στη μετάβαση προς το Σαββατοκύριακο. Το TimesFM fine-tuned είναι πρώτο σε όλες τις στήλες, και η zero-shot εκδοχή, στην τελευταία γραμμή, είναι ακόμη καλύτερη: το fine-tuning βοήθησε στο validation αλλά όχι στο test. Το LSTM εδώ είναι 9 έως 38\% χειρότερο από το ARIMA-x, το αντίθετο από το 84 έως 87\% υπέρ του LSTM στο άρθρο των Siami-Namini. Οι σειρές μας είναι κυρίως γραμμικές και περιοδικές, ενώ οι οικονομικές σειρές του άρθρου έχουν τάσεις· το ARIMA-x ξέρει επιπλέον το ημερολόγιο και ξαναεκτιμάται σε κάθε βήμα· και το test μας έχει γιορτές. Η σειρά δυσκολίας είναι ίδια για όλα τα μοντέλα: Internet, Calls, SMS· τα SMS είναι τα δυσκολότερα, λόγω των απρόβλεπτων αιχμών.}
+
+% =====================================================================
+\begin{frame}{ARIMA έναντι LSTM: το αντίθετο από τους Siami-Namini}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \footnotesize\setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        & \multicolumn{2}{c}{\sInet} & \multicolumn{2}{c}{\sSms} & \multicolumn{2}{c}{\sCalls} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+        LSTM & 10' & 50' & 10' & 50' & 10' & 50' \\
+        \midrule
+        $w = 10$            & $-6$ & $-9$ & $+3$ & $+4$ & $+1$ & $+11$ \\
+        $w = 144$           & $-7$ & $+6$ & $+5$ & $+7$ & $+2$ & $+2$ \\
+        $w = 10$, deseason  & $+30$ & $+36$ & $+11$ & $+13$ & $+25$ & $+15$ \\
+        \textbf{$w = 144$, deseason} & $\mathbf{+38}$ & $\mathbf{+37}$ & $\mathbf{+11}$ & $\mathbf{+9}$ & $\mathbf{+21}$ & $\mathbf{+11}$ \\
+        \bottomrule
+      \end{tabular}
+      \figcap{Διαφορά MASE από το ARIMA-x, \%. Αρνητικό: το LSTM είναι καλύτερο. Έντονα: ο εκπρόσωπος του validation.}
+      \vspace{0.6em}
+
+      \small Στο άρθρο το LSTM μείωνε το σφάλμα του ARIMA κατά \alert{84–87\%}. Εδώ τα raw LSTM είναι \alert{ισόπαλα} με το ARIMA-x, τα από-περιοδικοποιημένα \alert{χειρότερα}.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \small
+      \textbf{Γιατί}
+      \begin{itemize}
+        \item Οι σειρές είναι \alert{γραμμικές και περιοδικές}: το ημερολόγιο μόνο του εξηγεί 90–94\%. Το άρθρο είχε οικονομικές σειρές με τάσεις.
+        \item Το ARIMA-x \alert{ξέρει τις αργίες} και ξαναεκτιμάται σε κάθε βήμα. Το LSTM εκπαιδεύεται μία φορά, όπως στο άρθρο.
+        \item Στις γιορτές το προφίλ $S_t$ της από-περιοδικοποίησης είναι λάθος.
+        \item \textasciitilde 50 χιλ. παράμετροι σε \textasciitilde 6 χιλ. σημεία, χωρίς tuning.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Η εκφώνηση ζητά τη σύγκριση ARIMA και LSTM του άρθρου των Siami-Namini. Εκεί το LSTM μείωνε το σφάλμα κατά 84 έως 87\%. Εδώ τα raw LSTM είναι κοντά στο ARIMA-x: λίγο καλύτερα στο Internet, λίγο χειρότερα στα SMS και τα Calls. Η εκδοχή που διάλεξε το validation, με από-περιοδικοποίηση, είναι 9 έως 38\% χειρότερη, κυρίως λόγω των γιορτών. Οι λόγοι: οι σειρές μας είναι κυρίως γραμμικές και περιοδικές, οπότε το ARIMA-x τις περιγράφει ήδη καλά· το ARIMA-x ξέρει το ημερολόγιο και ξαναεκτιμάται σε κάθε βήμα, ενώ το LSTM μένει σταθερό· και τα LSTM χρειάζονται συνήθως πολύ περισσότερα δεδομένα. Το συμπέρασμα δεν είναι ότι το LSTM είναι χειρότερο, αλλά ότι σε τέτοιες σειρές δεν έχει πλεονέκτημα.}
 
 % =====================================================================
 \begin{frame}{Πότε μια πρόβλεψη «πετυχαίνει»: όταν νικά καθαρά τον απλό κανόνα}
@@ -856,7 +986,7 @@
     \end{column}
   \end{columns}
 \end{frame}
-\note{Η εκφώνηση ρωτά αν η από-περιοδικοποίηση βοηθά. Η απάντηση είναι: εξαρτάται από το αν το μέλλον μοιάζει με το παρελθόν. Χωρίζουμε το test σε κανονικές μέρες και γιορτές. Οι σκούρες γραμμές είναι τα δύο κόλπα που βελτίωσαν το validation. Η από-περιοδικοποίηση, η παχιά γραμμή, ανεβαίνει απότομα στις γιορτές σε κάθε σειρά, κατά 40 έως 90\%. Στο test η τυπική απόκλιση του υπολοίπου είναι δύο έως τρεισήμισι φορές μεγαλύτερη από το train, οπότε ένα μοντέλο που περιμένει κανονική μέρα κάνει μεγάλα λάθη. Το απλό LSTM και το TimesFM zero-shot ακολουθούν το πρόσφατο επίπεδο και αντέχουν καλύτερα. Και οι δύο σκούρες γραμμές είναι οι εκπρόσωποι που διάλεξε το validation: το test δείχνει το κόστος αυτής της επιλογής, που δεν μπορούσαμε να το δούμε από πριν.}
+\note{Η εκφώνηση ρωτά αν η από-περιοδικοποίηση βοηθά. Η απάντηση είναι: εξαρτάται από το αν το μέλλον μοιάζει με το παρελθόν. Χωρίζουμε το test σε κανονικές μέρες και γιορτές. Οι σκούρες γραμμές είναι τα δύο κόλπα που βελτίωσαν το validation. Η από-περιοδικοποίηση, η παχιά γραμμή, ανεβαίνει απότομα στις γιορτές σε κάθε σειρά, κατά 37 έως 91\%. Στο test η τυπική απόκλιση του υπολοίπου είναι δύο έως τρεισήμισι φορές μεγαλύτερη από το train, οπότε ένα μοντέλο που περιμένει κανονική μέρα κάνει μεγάλα λάθη. Το απλό LSTM και το TimesFM zero-shot ακολουθούν το πρόσφατο επίπεδο και αντέχουν καλύτερα. Και οι δύο σκούρες γραμμές είναι οι εκπρόσωποι που διάλεξε το validation: το test δείχνει το κόστος αυτής της επιλογής, που δεν μπορούσαμε να το δούμε από πριν.}
 
 % =====================================================================
 \begin{frame}{Διαστήματα 95\%: του TimesFM ακολουθούν την ώρα}
@@ -912,7 +1042,7 @@
     \end{column}
   \end{columns}
 \end{frame}
-\note{Αυτό είναι το bonus της εκφώνησης: διαστήματα πρόβλεψης 95\% για το short-term, για το ARIMA-x και το TimesFM. Για το ARIMA-x το διάστημα είναι η πρόβλεψη συν πλην 1,96 σίγμα, με το σίγμα του fit· είναι πρακτικά ίδιο όλη την ημέρα, οπότε τη νύχτα πηγαίνει και κάτω από το μηδέν και στην αιχμή είναι πολύ στενό, όπως προέβλεπαν τα κατάλοιπα. Για το TimesFM το βγάζουμε από τα ποσοστημόρια 10\% και 90\%, θεωρώντας κανονική κατανομή γύρω από τη διάμεσο, οπότε αλλάζει σε κάθε σημείο. Η κάλυψη, το ποσοστό των σημείων του test μέσα στο διάστημα, είναι κοντά στο 95\% και για τα δύο, αλλά του TimesFM είναι 20 έως 40\% στενότερο. Τα σημεία εκτός είναι κυρίως από πάνω, γιατί τις ανοδικές αιχμές δεν τις προβλέπει κανείς· η υποκάλυψη θα μπορούσε να διορθωθεί με conformal prediction. Τηλεπικοινωνιακά μετράει το άνω όριο: αν δεσμεύουμε χωρητικότητα ίση με αυτό, η ζήτηση την ξεπερνά περίπου στο 2,5\% των δεκαλέπτων.}
+\note{Αυτό είναι το bonus της εκφώνησης: διαστήματα πρόβλεψης 95\% για το short-term, για το ARIMA-x και το TimesFM. Για το ARIMA-x το διάστημα είναι η πρόβλεψη συν πλην 1,96 σίγμα, με το σίγμα του fit· είναι πρακτικά ίδιο όλη την ημέρα, οπότε τη νύχτα πηγαίνει και κάτω από το μηδέν και στην αιχμή είναι πολύ στενό, όπως προέβλεπαν τα κατάλοιπα. Για το TimesFM το βγάζουμε από τα ποσοστημόρια 10\% και 90\%, θεωρώντας κανονική κατανομή γύρω από τη διάμεσο, οπότε αλλάζει σε κάθε σημείο. Η κάλυψη, το ποσοστό των σημείων του test μέσα στο διάστημα, είναι κοντά στο 95\% και για τα δύο, αλλά του TimesFM είναι 22 έως 42\% στενότερο. Τα σημεία εκτός είναι κυρίως από πάνω, γιατί τις ανοδικές αιχμές δεν τις προβλέπει κανείς· η υποκάλυψη θα μπορούσε να διορθωθεί με conformal prediction. Τηλεπικοινωνιακά μετράει το άνω όριο: αν δεσμεύουμε χωρητικότητα ίση με αυτό, η ζήτηση θα έπρεπε να την ξεπερνά στο 2,5\% των δεκαλέπτων· στο test την ξεπερνά στο 1,5 έως 7\%.}
 
 % #####################################################################
 \section{Σε δίκτυο 6G}
@@ -938,63 +1068,60 @@
   \raggedright\small
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.48\textwidth}
-      \textbf{Ποιο ποσοστημόριο.} $\tau^* = \dfrac{c_{\text{under}}}{c_{\text{under}} + c_{\text{over}}}$: η υποεκτίμηση (συμφόρηση, SLA) κοστίζει περισσότερο από την υπερεκτίμηση (ενέργεια).
+      \textbf{Ποσοστημόριο:} $\tau^* = c_{\text{under}} / (c_{\text{under}} + c_{\text{over}})$
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{Ανά slice.} Υψηλό $\tau$ για URLLC και φωνή, χαμηλότερο για eMBB. Τη νύχτα, χαμηλό σφάλμα: ο εξοπλισμός κλείνει με ασφάλεια.
+      \textbf{Ανά slice:} υψηλό $\tau$ για URLLC και φωνή, χαμηλότερο για eMBB.
     \end{column}
   \end{columns}
 \end{frame}
-\note{Πώς θα το ενορχηστρώναμε σε πραγματικό δίκτυο. Ακολουθούμε το ZSM και την αρχιτεκτονική O-RAN, όπου η ευφυΐα του RAN είναι σε δύο ελεγκτές: τον Non-RT RIC, με βρόχους πάνω από ένα δευτερόλεπτο, και τον Near-RT RIC, με βρόχους από δέκα χιλιοστά έως ένα δευτερόλεπτο. Οι μετρήσεις φορτίου ρέουν από τους σταθμούς βάσης. Ένα forecasting rApp τρέχει σε κάθε νέο δεκάλεπτο, ακριβώς το rolling σχήμα μας, και βγάζει πρόβλεψη με ποσοστημόρια. Η χωρητικότητα ορίζεται από ένα άνω ποσοστημόριο, που προκύπτει από το κόστος της υποεκτίμησης έναντι της υπερεκτίμησης, και περνά ως πολιτική στον Near-RT RIC. Μετά από κάθε δεκάλεπτο συγκρίνουμε με την πραγματική τιμή· αν το μοντέλο γίνει χειρότερο από το Naive για αρκετό διάστημα, όπως στις γιορτές, ο βρόχος γυρίζει σε ένα απλό εφεδρικό μοντέλο και ζητά επανεκπαίδευση.}
+\note{Πώς θα το ενορχηστρώναμε σε πραγματικό δίκτυο. Ακολουθούμε το ZSM και την αρχιτεκτονική O-RAN, όπου η ευφυΐα του RAN είναι σε δύο ελεγκτές: τον Non-RT RIC, με βρόχους πάνω από ένα δευτερόλεπτο, και τον Near-RT RIC, με βρόχους από δέκα χιλιοστά έως ένα δευτερόλεπτο. Οι μετρήσεις φορτίου ρέουν από τους σταθμούς βάσης. Ένα forecasting rApp τρέχει σε κάθε νέο δεκάλεπτο, ακριβώς το rolling σχήμα μας, και βγάζει πρόβλεψη με ποσοστημόρια. Η χωρητικότητα ορίζεται από ένα άνω ποσοστημόριο, που προκύπτει από το κόστος της υποεκτίμησης έναντι της υπερεκτίμησης, και περνά ως πολιτική στον Near-RT RIC. Μετά από κάθε δεκάλεπτο συγκρίνουμε με την πραγματική τιμή· αν το μοντέλο γίνει χειρότερο από το Naive για αρκετό διάστημα, όπως στις γιορτές, ο βρόχος γυρίζει σε ένα απλό εφεδρικό μοντέλο και ζητά επανεκπαίδευση. Η υποεκτίμηση (συμφόρηση, παραβίαση SLA) κοστίζει περισσότερο από την υπερεκτίμηση (ενέργεια), οπότε το ποσοστημόριο είναι πάνω από τη διάμεσο. Τη νύχτα το σφάλμα είναι μικρό και ο εξοπλισμός κλείνει με ασφάλεια.}
 
 % =====================================================================
 \begin{frame}{Χωράει η πρόβλεψη σε έναν κύκλο δέκα λεπτών;}
   \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.56\textwidth}
-      \small
-      \begin{tabular}{@{}lll@{}}
-        \toprule
-        & Εκπαίδευση & 10.000 κυψέλες \\
-        \midrule
-        ARIMA-x, νέο fit κάθε βήμα & \textasciitilde 11 s & \alert{\textasciitilde 4 ώρες} \\
-        ARIMA-x, μόνο ενημέρωση & \textasciitilde 11 s & \textasciitilde 30 s \\
-        LSTM & 4–17 λεπτά & < 1 s \\
-        TimesFM & 0 ή \textasciitilde 27 λεπτά & \textasciitilde 8 λεπτά \\
-        \bottomrule
-      \end{tabular}
-      \figcap{Μία πρόβλεψη πέντε βημάτων ανά κυψέλη. CPU χωρίς GPU, ένας server.}
+    \begin{column}{0.6\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[deck, xbar, xmode=log, log origin=infty, width=0.55\linewidth, height=2.7cm, scale only axis,
+            xmin=0.1, xmax=3e5, ymin=0.4, ymax=4.6, ytick={1,2,3,4},
+            yticklabels={TimesFM, LSTM, {ARIMA-x, ενημέρωση}, {ARIMA-x, νέο fit}}, y tick label style={font=\scriptsize, text=text},
+            xtick={1,10,60,600,3600,36000}, xticklabels={1 s, 10 s, 1 λ., 10 λ., 1 ώρα, 10 ώρες},
+            bar width=0.34cm, bar shift=0pt, nodes near coords, point meta=explicit symbolic,
+            nodes near coords style={font=\scriptsize\bfseries, text=ink, anchor=west}, clip=false,
+            title={Ένας κύκλος για 10.000 κυψέλες (λογαριθμική)}]
+          \addplot[fill=quiet, draw=none] coordinates {(483,1) [\textasciitilde 8 λ.]};
+          \addplot[fill=quiet, draw=none] coordinates {(0.9,2) [< 1 s]};
+          \addplot[fill=quiet, draw=none] coordinates {(28,3) [\textasciitilde 28 s]};
+          \addplot[fill=ink, draw=none] coordinates {(14149,4) [\textasciitilde 4 ώρες]};
+          \draw[ink, dashed, thick] (axis cs:600,0.4) -- (axis cs:600,4.6);
+          \node[anchor=west, font=\scriptsize, text=ink] at (axis cs:700,2) {προθεσμία: 10 λ.};
+        \end{axis}
+      \end{tikzpicture}
+      \figcap{CPU χωρίς GPU. Εκπαίδευση: ARIMA-x \textasciitilde 11 s, LSTM 4–17 λ., TimesFM 0 ή \textasciitilde 27 λ.}
     \end{column}
-    \begin{column}{0.4\textwidth}
-      \small
-      \begin{itemize}
-        \item Για μία κυψέλη \alert{όλα} χωράνε άνετα.
-        \item Σε μεγάλο δίκτυο το TimesFM χωράει \alert{χωρίς περιθώριο} σε CPU· με GPU πολύ πιο άνετα.
-        \item Για βρόχους κάτω του δευτερολέπτου (Near-RT RIC) μόνο ελαφριά μοντέλα.
-      \end{itemize}
+    \begin{column}{0.37\textwidth}
+      \begin{block}{Πρόταση}
+        \small
+        \alert{TimesFM} σε GPU στον Non-RT RIC.\\[0.3em]
+        \alert{LSTM ή ARIMA-x} στον Near-RT RIC και ως εφεδρικά.
+      \end{block}
     \end{column}
   \end{columns}
-  \vspace{0.8em}
-  \begin{block}{Πρόταση}
-    \alert{TimesFM} σε GPU στον Non-RT RIC για προβλέψεις λεπτών. \alert{LSTM ή ARIMA-x} στον Near-RT RIC για γρήγορες διορθώσεις και ως εφεδρικά. Το zero-shot δεν θέλει εκπαίδευση ανά κυψέλη, άρα καλύπτει και νέες κυψέλες.
-  \end{block}
 \end{frame}
-\note{Η εκφώνηση ρωτά αν οι χρόνοι inference ευνοούν μια online διαδικασία. Μετρήσαμε στον ίδιο server, σε CPU. Το ARIMA-x με νέο fit σε κάθε βήμα κοστίζει περίπου 1,4 δευτερόλεπτα ανά πρόβλεψη, οπότε σε δέκα χιλιάδες κυψέλες θέλει ώρες. Αν όμως κάνουμε το fit offline, π.χ. μία φορά την ημέρα, και σε κάθε βήμα μόνο ενημερώνουμε την κατάσταση με τη νέα τιμή, κοστίζει λίγα χιλιοστά. Το LSTM είναι κάτω από ένα χιλιοστό ανά πρόβλεψη. Το TimesFM θέλει περίπου 48 χιλιοστά ανά πρόβλεψη σε batch, οπότε ένας κύκλος δέκα χιλιάδων κυψελών κρατά περίπου 8 λεπτά: χωράει, αλλά χωρίς περιθώριο. Γι' αυτό προτείνουμε ιεραρχική αρχιτεκτονική: το ακριβό αλλά ακριβέστερο μοντέλο εκεί όπου ο βρόχος είναι λεπτών, και ελαφριά μοντέλα για τους γρήγορους βρόχους.}
+\note{Η εκφώνηση ρωτά αν οι χρόνοι inference ευνοούν μια online διαδικασία. Μετρήσαμε στον ίδιο server, σε CPU. Το ARIMA-x με νέο fit σε κάθε βήμα κοστίζει περίπου 1,4 δευτερόλεπτα ανά πρόβλεψη, οπότε σε δέκα χιλιάδες κυψέλες θέλει ώρες. Αν όμως κάνουμε το fit offline, π.χ. μία φορά την ημέρα, και σε κάθε βήμα μόνο ενημερώνουμε την κατάσταση με τη νέα τιμή, κοστίζει λίγα χιλιοστά. Το LSTM είναι κάτω από ένα χιλιοστό ανά πρόβλεψη. Το TimesFM θέλει περίπου 48 χιλιοστά ανά πρόβλεψη σε batch, οπότε ένας κύκλος δέκα χιλιάδων κυψελών κρατά περίπου 8 λεπτά: χωράει, αλλά χωρίς περιθώριο. Γι' αυτό προτείνουμε ιεραρχική αρχιτεκτονική: το ακριβό αλλά ακριβέστερο μοντέλο εκεί όπου ο βρόχος είναι λεπτών, και ελαφριά μοντέλα για τους γρήγορους βρόχους. Για μία κυψέλη όλα χωράνε άνετα. Για βρόχους κάτω του δευτερολέπτου, στον Near-RT RIC, μόνο τα ελαφριά μοντέλα. Το zero-shot δεν θέλει εκπαίδευση ανά κυψέλη, άρα καλύπτει και νέες κυψέλες.}
 
 % =====================================================================
 \begin{frame}{Συμπεράσματα}
   \begin{enumerate}
-    \item Στα 10 λεπτά η τελευταία τιμή είναι ήδη καλή πρόβλεψη. Ένα μοντέλο αξίζει μόνο αν \alert{νικά το Naive}.
-    \vspace{0.5em}
-    \item Τα τεστ και τα ACF/PACF οδηγούν σε ARIMA με τον κύκλο ως είσοδο. Το ARIMA-x νικά το Naive \alert{οριακά}.
-    \vspace{0.5em}
-    \item Το LSTM του validation δεν νικά το Naive σχεδόν πουθενά. Οι σειρές μας είναι κυρίως γραμμικές και περιοδικές.
-    \vspace{0.5em}
-    \item Το \alert{TimesFM} κερδίζει παντού, κατά 11–27\% έναντι του Naive, με στενότερα διαστήματα. Χωρίς fine-tuning κερδίζει ακόμη περισσότερο (13–35\%).
-    \vspace{0.5em}
-    \item Ό,τι βελτίωσε το validation δεν βοήθησε στις γιορτές: \alert{το μέλλον δεν μοιάζει πάντα με το παρελθόν}. Αιχμές όπως της Πρωτοχρονιάς θέλουν ημερολόγιο εκδηλώσεων.
+    \setlength{\itemsep}{0.9em}
+    \item Στα 10 λεπτά το «όπως τώρα» είναι ήδη καλό: αξίζει μόνο ό,τι \alert{νικά το Naive}.
+    \item ARIMA-x (Box-Jenkins + ημερολόγιο): νικά το Naive \alert{οριακά}.
+    \item LSTM: 9–38\% χειρότερο από το ARIMA-x, \alert{αντίθετα από τους Siami-Namini}.
+    \item \alert{TimesFM}: +11–27\% έναντι του Naive· zero-shot ακόμη καλύτερο (+13–35\%).
+    \item Ό,τι βοήθησε στο validation έβλαψε στις γιορτές: \alert{το μέλλον αλλάζει}.
   \end{enumerate}
 \end{frame}
-\note{Κλείνοντας: η persistence είναι ισχυρό σημείο αναφοράς στα δέκα λεπτά. Η κλασική διαδικασία Box-Jenkins δίνει ένα λογικό ARIMA, που όμως κερδίζει λίγο. Το LSTM δεν έδειξε εδώ το πλεονέκτημα του άρθρου. Το TimesFM κερδίζει παντού, και μάλιστα καλύτερα χωρίς εκπαίδευση, αλλά κοστίζει περισσότερο στο inference. Και η επιλογή με βάση το validation μπορεί να παραπλανήσει όταν το test περιέχει συνθήκες που δεν έχουμε δει. Ευχαριστούμε.}
+\note{Κλείνοντας: η persistence είναι ισχυρό σημείο αναφοράς στα δέκα λεπτά. Η κλασική διαδικασία Box-Jenkins δίνει ένα λογικό ARIMA, που όμως κερδίζει λίγο. Το LSTM δεν έδειξε εδώ το πλεονέκτημα του άρθρου. Το TimesFM κερδίζει παντού, και μάλιστα καλύτερα χωρίς εκπαίδευση, αλλά κοστίζει περισσότερο στο inference. Και η επιλογή με βάση το validation μπορεί να παραπλανήσει όταν το test περιέχει συνθήκες που δεν έχουμε δει. Ευχαριστούμε. Το TimesFM δίνει και στενότερα διαστήματα πρόβλεψης. Οι σειρές μας είναι κυρίως γραμμικές και περιοδικές, γι' αυτό το LSTM δεν έχει πλεονέκτημα. Αιχμές όπως της Πρωτοχρονιάς θέλουν ημερολόγιο εκδηλώσεων.}
 
 % #####################################################################
 \appendix
@@ -1021,8 +1148,8 @@
   \vspace{0.8em}
   \raggedright\small
   \begin{itemize}
-    \item Η κατάταξη με RMSE και MAE είναι ίδια με της MASE.
-    \item Στα SMS το ARIMA-x έχει μικρότερο MAE από το Naive αλλά \alert{μεγαλύτερο RMSE}: καλύτερο τις περισσότερες στιγμές, χειρότερο στις αιχμές.
+    \item Η κατάταξη με MAE είναι ίδια με της MASE.
+    \item Στο Internet και στα SMS το ARIMA-x έχει μικρότερο MAE από το Naive αλλά \alert{μεγαλύτερο RMSE}: καλύτερο τις περισσότερες στιγμές, χειρότερο στις αιχμές.
     \item Η MAPE στα SMS και Calls είναι γκρι: εκρήγνυται στις νυχτερινές τιμές κοντά στο μηδέν.
   \end{itemize}
 \end{frame}

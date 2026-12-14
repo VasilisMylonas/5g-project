@@ -1,0 +1,85 @@
+% One extra slide for 5g_forecasting_final.pdf (LibreOffice deck), matching its look.
+% Build: xelatex lstm_vs_paper.tex, then splice after the results slide:
+%   pdfseparate 5g_forecasting_final.pdf p-%02d.pdf; pdfunite p-01..p-13 lstm_vs_paper.pdf p-14..p-22 out.pdf
+% Numbers: notebook.ipynb §5.3 (MASE of every LSTM relative to ARIMA-x).
+\documentclass{article}
+\usepackage[paperwidth=960bp, paperheight=540bp, margin=0pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{NotoSans}[Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]
+\usepackage{tikz}
+\usetikzlibrary{shadows, decorations.pathreplacing}
+\pagestyle{empty}
+\frenchspacing
+\definecolor{navy}{HTML}{13253C}
+\definecolor{teal}{HTML}{0F7C88}
+\definecolor{grey}{HTML}{5E6E7E}
+\definecolor{card}{HTML}{EEF2F7}
+\definecolor{rulec}{HTML}{C9D2DC}
+\definecolor{lstm}{HTML}{2A78D6}
+\definecolor{lstml}{HTML}{BCD4F2}
+\definecolor{arima}{HTML}{E8683A}
+\definecolor{callout}{HTML}{E3F1EE}
+\begin{document}\noindent
+\begin{tikzpicture}[x=1bp, y=1bp,
+    cardst/.style={fill=card, rounded corners=9bp, drop shadow={opacity=0.18, shadow xshift=1.5bp, shadow yshift=-2bp}}]
+  \useasboundingbox (0,0) rectangle (960,540);
+  \def\T#1{540-#1}
+  % header
+  \fill[teal] ({44},{\T{31}}) rectangle ({82},{\T{35}});
+  \node[anchor=base west, text=navy, font=\fontsize{27}{30}\selectfont\bfseries] at ({42},{\T{82}})
+    {ARIMA έναντι LSTM: το αντίθετο από το άρθρο};
+  \node[anchor=base west, text=grey, font=\fontsize{12.5}{15}\selectfont] at ({45},{\T{108}})
+    {Siami-Namini et al. (ICMLA 2018): το LSTM μείωσε το σφάλμα του ARIMA κατά 84–87\% · εδώ, στο test;};
+
+  % ---- chart: MASE difference from ARIMA-x ----
+  \def\X#1{440+2.6667*(#1)}   % value in % -> x
+  \fill[card, opacity=0.55] ({440},{\T{360}}) rectangle ({\X{45}},{\T{132}});
+  \node[anchor=north east, text=grey, font=\fontsize{8}{9}\selectfont] at ({\X{45}-4},{\T{136}}) {LSTM χειρότερο};
+  \node[anchor=north west, text=grey, font=\fontsize{8}{9}\selectfont] at ({204},{\T{136}}) {LSTM καλύτερο};
+  \foreach \v in {-80,-60,-40,-20,20,40} \draw[rulec, line width=0.4bp] ({\X{\v}},{\T{140}}) -- ({\X{\v}},{\T{360}});
+  \draw[navy, line width=1.2bp] ({440},{\T{132}}) -- ({440},{\T{360}});
+  \node[anchor=south, text=navy, font=\fontsize{8.5}{10}\selectfont\bfseries] at ({440},{\T{130}}) {= ARIMA-x};
+  \foreach \v/\l in {-80/–80\%,-60/–60\%,-40/–40\%,-20/–20\%,0/0,20/+20\%,40/+40\%}
+    \node[anchor=north, text=grey, font=\fontsize{8.5}{10}\selectfont] at ({\X{\v}},{\T{364}}) {\l};
+  \node[anchor=north, text=grey, font=\fontsize{9}{11}\selectfont] at ({380},{\T{380}})
+    {διαφορά MASE από το ARIMA-x · κάθε κουκκίδα: μία σειρά × ορίζοντας};
+
+  % rows: label, y, values
+  \newcommand{\row}[4]{%
+    \node[anchor=east, text=navy, font=\fontsize{10}{12}\selectfont#4, align=right] at ({196},{\T{#2}}) {#1};
+    \foreach \v in {#3} \fill[lstm] ({\X{\v}},{\T{#2}}) circle (3.6bp);}
+  % paper
+  \node[anchor=east, text=navy, font=\fontsize{10}{12}\selectfont\bfseries, align=right] at ({196},{\T{165}}) {Άρθρο\\[-2bp]{\fontsize{8}{9}\selectfont\mdseries οικονομικές σειρές}};
+  \fill[grey, rounded corners=3bp] ({\X{-87}},{\T{173}}) rectangle ({\X{-84}},{\T{157}});
+  \node[anchor=west, text=grey, font=\fontsize{10}{12}\selectfont\bfseries] at ({\X{-83}},{\T{165}}) {–84 έως –87\%};
+  % ours: light range bar + dots
+  \foreach \lo/\hi/\y in {-9/11/210, -7/7/245, 11/36/280, 9/38/315}
+    \fill[lstml, rounded corners=4bp] ({\X{\lo}-5},{\T{\y}+6}) rectangle ({\X{\hi}+5},{\T{\y}-6});
+  \row{LSTM w = 10}{210}{-6,-9,3,4,1,11}{}
+  \row{LSTM w = 144}{245}{-7,6,5,7,2,3}{}
+  \row{w = 10, από-περιοδ.}{280}{30,36,11,13,25,15}{}
+  \row{w = 144, από-περιοδ.\\[-2bp]{\fontsize{8}{9}\selectfont εκπρόσωπος (validation)}}{315}{38,37,11,9,21,11}{\bfseries}
+  \draw[decorate, decoration={brace, amplitude=4bp, mirror}, grey, line width=0.7bp] ({\X{-12}},{\T{200}}) -- ({\X{-12}},{\T{255}});
+  \node[anchor=east, text=lstm, font=\fontsize{9}{11}\selectfont\bfseries] at ({\X{-14}},{\T{227.5}}) {ισόπαλα};
+  \node[anchor=west, text=lstm, font=\fontsize{9}{11}\selectfont\bfseries] at ({\X{40}},{\T{297.5}}) {+9 έως +38\%};
+
+  % ---- right card: why ----
+  \fill[cardst] ({608},{\T{400}}) rectangle ({918},{\T{132}});
+  \node[anchor=north west, text=teal, font=\fontsize{14}{17}\selectfont\bfseries] at ({624},{\T{146}}) {Γιατί};
+  \node[anchor=north west, text=navy, text width=272bp, font=\fontsize{10.5}{14.5}\selectfont, align=left] at ({624},{\T{174}}) {%
+    \textbf{Γραμμικές, περιοδικές σειρές:} το ημερολόγιο μόνο του εξηγεί 90–94\%. Το άρθρο είχε τάσεις.\\[5bp]
+    \textbf{Το ARIMA-x ξέρει τις αργίες} και ξαναεκτιμάται σε κάθε βήμα· το LSTM εκπαιδεύεται μία φορά.\\[5bp]
+    \textbf{Γιορτές:} το προφίλ S(t) της από-περιοδικοποίησης περιμένει κανονική μέρα.\\[5bp]
+    \textbf{Λίγα δεδομένα:} \textasciitilde 50 χιλ. παράμετροι, \textasciitilde 6 χιλ. σημεία, χωρίς tuning.};
+
+  % ---- callout ----
+  \fill[callout, rounded corners=9bp, drop shadow={opacity=0.15, shadow xshift=1.5bp, shadow yshift=-2bp}] ({42},{\T{492}}) rectangle ({918},{\T{422}});
+  \fill[teal, rounded corners=2bp] ({42},{\T{492}}) rectangle ({47},{\T{422}});
+  \node[anchor=west, text=navy, text width=840bp, font=\fontsize{12}{16}\selectfont] at ({62},{\T{457}}) {%
+    \textbf{Συμπέρασμα:} σε τέτοιες σειρές το LSTM δεν έχει πλεονέκτημα. Στην καλύτερη ισοφαρίζει το ARIMA-x· η εκδοχή του validation χάνει στις γιορτές (distribution shift).};
+
+  % footer
+  \node[anchor=base west, text=grey, font=\fontsize{6.5}{8}\selectfont] at ({44},{\T{522}})
+    {notebook.ipynb (τελική εκτέλεση) · Μιλάνο, grid 5060 §5.3 · Siami-Namini et al., ICMLA (2018)};
+\end{tikzpicture}
+\end{document}
