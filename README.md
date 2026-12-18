@@ -40,6 +40,11 @@ make train-dropout               # dropout study
 make train-arima                 # ARIMA / SARIMA / ARIMA-x fitted once on train
 ```
 
-The main results (`results/lstm_w10_change.pkl`, `results/timesfm_zero_shot.pkl`, `results/arima_roll/`) come from `notebook.ipynb`.
-The predictions of the fine-tuned TimesFM were not saved: `results/frozen_finetuned.json` holds its metrics as printed in the report, and `make_tables.py` uses
-`results/timesfm_finetuned.pkl` instead as soon as it exists (same format as `timesfm_zero_shot.pkl`).
+`make train-all` trains every model and evaluates it on the test set (slow, needs torch and `timesfm`; run it on a machine with enough cores):
+it executes `notebook.ipynb` with `RETRAIN=1` (ARIMA-x, w=10 LSTMs, TimesFM zero-shot and fine-tuned; the executed copy goes to `build/`), then the extra LSTM runs for
+w=10 and w=144 with `SEEDS` seeds, then ARIMA / SARIMA / ARIMA-x. Afterwards `make` rebuilds the tables, figures and report.
+
+Held-out data is used only for early stopping (LSTM, TimesFM fine-tuning). Nothing is chosen with it: the raw and de-seasonalised LSTM, and zero-shot and fine-tuned TimesFM, are all reported on the test set.
+
+The notebook also writes `results/timesfm_zero_shot.pkl` and `results/timesfm_finetuned.pkl`, which the tables and figures read. Until `timesfm_finetuned.pkl`
+exists, the fine-tuned rows come from `results/frozen_finetuned.json` (the numbers printed in the earlier report), and `make_tables.py` says so.

@@ -145,11 +145,40 @@ def make_lstm_variants():
             + "\n".join(lines) + "\n)\n")
 
 
+# ---------------------------------------------------------------- ARIMA, SARIMA, ARIMA-x με το ίδιο πρωτόκολλο (προαιρετικός πίνακας)
+FAMILY = [("pure", "ARIMA"), ("sarima", "SARIMA"), ("arimax", "ARIMA-x")]
+
+
+def make_arima_family():
+    """MASE των ARIMA, SARIMA, ARIMA-x με σταθερές παραμέτρους (μία εκτίμηση στο train, μετά μόνο ενημέρωση του φίλτρου),
+    ώστε να συγκρίνονται με τον ίδιο τρόπο. Από το results/extra/arima_*.pkl· τρέχει με make train-arima."""
+    rows, found = [], set()
+    for key, label in FAMILY:
+        cells = []
+        for s in SERIES:
+            f = ROOT / f"results/extra/arima_{key}_{s}.pkl"
+            r = joblib.load(f) if f.exists() else None
+            for h, k in ((1, "h1"), (5, "H5")):
+                if r is None:
+                    cells.append("–")
+                    continue
+                found.add(key)
+                cells.append(fmt(float(np.abs(Y[s][IDX[h]] - r[k]).mean() / SCALE[s]), 3))
+        rows.append((label, cells))
+    if "sarima" not in found:
+        return None                                         # χωρίς SARIMA ο πίνακας δεν έχει νόημα: make train-arima
+    lines = [f"  {HLINE},", "  [], " + ", ".join(f"table.cell(colspan: 2)[{NAME[s]}]" for s in SERIES) + ",", f"  {MLINE},",
+             "  [], " + ", ".join(["[$h=1$], [$H=5$]"] * 3) + ",", f"  {HLINE},"]
+    lines += ["  " + ", ".join([f"[{lab}]"] + [f"[{c}]" for c in cells]) + "," for lab, cells in rows] + [f"  {HLINE},"]
+    return ("// Παράγεται από report/make_tables.py, μην το επεξεργαστείτε.\n#let arima-family-table = table(columns: (auto,auto,auto,auto,auto,auto,auto),\n"
+            + "\n".join(lines) + "\n)\n")
+
+
 def main():
     TABLES.mkdir(exist_ok=True)
     M = all_metrics()
     for f, txt in (("mase", make_mase(M)), ("h1", make_abs(M, 1, "h1-table")), ("h5", make_abs(M, 5, "h5-table")),
-                   ("lstm_variants", make_lstm_variants())):
+                   ("lstm_variants", make_lstm_variants()), ("arima_family", make_arima_family())):
         if txt is None:
             print("-> (παραλείπεται)", f)
             continue

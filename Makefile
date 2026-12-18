@@ -13,7 +13,7 @@ W      ?= 144
 
 CACHE  := $(wildcard results/*.pkl results/arima_roll/*.npz) results/frozen_finetuned.json
 
-.PHONY: all tables figs report check data train-lstm train-arima train-dropout clean
+.PHONY: all tables figs report check data train-all train-notebook train-lstm train-arima train-dropout clean
 
 all: tables figs report
 
@@ -48,8 +48,20 @@ train-dropout:                          # dropout 0, 0.2, 0.3, 0.5 with 3 seeds 
 train-arima:                            # SARIMA / ARIMA-x / ARIMA once on train, then only filtered on test
 	for s in internet sms calls; do for m in pure sarima arimax; do $(PY) report/extra_experiments.py arima $$s $$m; done; done
 
-# The main results (results/lstm_w10_change.pkl, results/timesfm_zero_shot.pkl, results/arima_roll/)
-# come from notebook.ipynb: set RETRAIN = True, RETRAIN_ROLL = True there to recreate them.
+# The main results come from notebook.ipynb. RETRAIN=1 makes it retrain everything instead of loading the cache:
+#   ARIMA-x grid and rolling refits (hours), the w=10 LSTMs, TimesFM zero-shot and fine-tuned (needs `timesfm`).
+# The executed copy goes to build/, the notebook itself is not modified. All models are evaluated on the test set there.
+train-notebook:
+	mkdir -p build && RETRAIN=1 jupyter nbconvert --to notebook --execute notebook.ipynb \
+	    --output-dir build --output executed.ipynb --ExecutePreprocessor.timeout=-1
+
+# Everything that has to be trained: the notebook models plus the extra runs (LSTM w=10 and w=144 with seeds, ARIMA/SARIMA/ARIMA-x).
+# Slow. Afterwards `make` rebuilds the tables, figures and report from the new results.
+train-all: train-notebook
+	$(MAKE) train-lstm W=10
+	$(MAKE) train-lstm W=144
+	$(MAKE) train-arima
 
 clean:                                  # removes only derived files
 	rm -f report/tables/*.typ report/main.pdf
+	rm -rf build
