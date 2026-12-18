@@ -153,17 +153,25 @@ def run_lstm(s, deseason, h, w=LSTM_WINDOW, seed=SEED, max_epochs=80, patience=8
 
 WINDOWS = (10, 144)
 SEEDS = (0, 1, 2)
-OUT = "results/lstm_grid.pkl"
+OUT_DIR = "results/lstm_grid"                  # one file per network: an interrupted run resumes where it stopped
 JOBS = [(s, ds, h, w, seed) for s in SERIES for w in WINDOWS for ds in (False, True) for h in (H_SHORT, H_LONG) for seed in SEEDS]
 
 
+def path(s, ds, h, w, seed):
+    return f"{OUT_DIR}/{s}_{'deseason' if ds else 'raw'}_h{h}_w{w}_seed{seed}.pkl"
+
+
 def job(s, ds, h, w, seed):
-    return run_lstm(s, ds, h, w=w, seed=seed, threads=1)
+    out = run_lstm(s, ds, h, w=w, seed=seed, threads=1)
+    joblib.dump(out, path(s, ds, h, w, seed))
+    return out
 
 
 if __name__ == "__main__":
+    os.makedirs(OUT_DIR, exist_ok=True)
+    todo = [j for j in JOBS if not os.path.exists(path(*j))]
+    print(f"{len(JOBS) - len(todo)} done, {len(todo)} to train", flush=True)
     t0 = time.perf_counter()
     with parallel_config(backend="loky", inner_max_num_threads=1):
-        out = Parallel(n_jobs=min(len(JOBS), os.cpu_count()))(delayed(job)(*j) for j in JOBS)
-    joblib.dump(dict(zip(JOBS, out)), OUT)
-    print(f"trained {len(JOBS)} networks in {time.perf_counter() - t0:.0f}s -> {OUT}")
+        Parallel(n_jobs=min(len(todo), os.cpu_count()), verbose=10)(delayed(job)(*j) for j in todo)
+    print(f"trained {len(todo)} networks in {time.perf_counter() - t0:.0f}s", flush=True)
