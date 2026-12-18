@@ -1,4 +1,6 @@
 __pycache__/
 *.py[cod]
-data/
-results/
+
+# PDFs (built outputs and papers), except the reference paper
+*.pdf
+!A_Comparison_of_ARIMA_and_LSTM_in_Forecasting_Time_Series.pdf
