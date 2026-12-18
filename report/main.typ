@@ -58,6 +58,11 @@
 #let rl = table.hline(stroke: 0.7pt)
 #let ml = table.hline(stroke: 0.4pt)
 #let b(x) = text(weight: "bold", x)
+
+// Πίνακες αποτελεσμάτων: παράγονται από τα αποθηκευμένα αποτελέσματα (python report/make_tables.py)
+#import "tables/mase.typ": mase-table
+#import "tables/h1.typ": h1-table
+#import "tables/h5.typ": h5-table
 #let ann(x) = text(font: "Libertinus Serif", size: 9pt, x)
 #let img(path, w: 100%) = image("figs/" + path, width: w)
 
@@ -500,70 +505,19 @@ $ "RMSE" = sqrt(1/n sum_(t=1)^n e_t^2), quad "MAE" = 1/n sum_(t=1)^n abs(e_t), q
 == Αποτελέσματα στο test <sec:results>
 
 #figure(
-  table(columns: (auto,auto,auto,auto,auto,auto,auto),
-  rl,
-  [μοντέλο], table.cell(colspan: 2)[Internet], table.cell(colspan: 2)[SMS], table.cell(colspan: 2)[Calls],
-  ml,
-  [], [$h=1$], [$H=5$], [$h=1$], [$H=5$], [$h=1$], [$H=5$],
-  rl,
-  [Naive], [0,302], [0,480], [0,602], [0,759], [0,438], [0,599],
-  [Seasonal naive], [1,136], [1,122], [1,496], [1,463], [1,459], [1,447],
-  ml,
-  [ARIMA-x], [0,296], [0,434], [0,580], [0,724], [0,410], [0,521],
-  ml,
-  [LSTM], [0,295], [0,418], [0,561], [0,723], [0,396], [0,538],
-  [LSTM deseason], [0,365], [0,524], [0,605], [0,717], [0,435], [0,546],
-  ml,
-  [TimesFM zero-shot], [*0,238*], [*0,313*], [*0,522*], [*0,618*], [*0,361*], [*0,419*],
-  [TimesFM fine-tuned], [0,249], [0,350], [0,536], [0,645], [0,366], [0,436],
-  rl,
-),
+  mase-table,
   caption: [MASE όλων των μοντέλων στο test. Με έντονα η μικρότερη τιμή κάθε στήλης.],
   kind: table,
 ) <tab:mase>
 
 #figure(
-  table(columns: (auto,auto,auto,auto,auto,auto,auto,auto,auto,auto),
-  rl,
-  [μοντέλο], table.cell(colspan: 3)[Internet], table.cell(colspan: 3)[SMS], table.cell(colspan: 3)[Calls],
-  ml,
-  [], [RMSE], [MAE], [MAPE %], [RMSE], [MAE], [MAPE %], [RMSE], [MAE], [MAPE %],
-  rl,
-  [Naive], [51,8], [36,9], [10,1], [32,0], [15,9], [#text(fill: luma(130))[336]], [16,7], [9,8], [#text(fill: luma(130))[2.408]],
-  [Seasonal naive], [232,0], [138,8], [36,5], [88,6], [39,7], [#text(fill: luma(130))[704]], [57,4], [32,6], [#text(fill: luma(130))[2.362]],
-  ml,
-  [ARIMA-x], [52,5], [36,2], [10,7], [35,7], [15,4], [#text(fill: luma(130))[321]], [16,1], [9,2], [#text(fill: luma(130))[2.864]],
-  ml,
-  [LSTM], [50,6], [36,1], [11,5], [32,5], [14,9], [#text(fill: luma(130))[435]], [15,7], [8,8], [#text(fill: luma(130))[2.533]],
-  [LSTM deseason], [63,9], [44,6], [14,3], [34,4], [16,0], [#text(fill: luma(130))[570]], [16,6], [9,7], [#text(fill: luma(130))[2.507]],
-  ml,
-  [TimesFM zero-shot], [*43,0*], [*29,1*], [*7,4*], [*29,1*], [*13,8*], [#text(fill: luma(130))[318]], [*14,4*], [*8,0*], [#text(fill: luma(130))[1.692]],
-  [TimesFM fine-tuned], [44,4], [30,5], [8,0], [31,3], [14,2], [#text(fill: luma(130))[479]], [14,6], [8,2], [#text(fill: luma(130))[1.692]],
-  rl,
-),
+  h1-table,
   caption: [RMSE, MAE και MAPE, short-term ($h = 1$). Γκρι: τιμές MAPE χωρίς νόημα.],
   kind: table,
 ) <tab:h1>
 
 #figure(
-  table(columns: (auto,auto,auto,auto,auto,auto,auto,auto,auto,auto),
-  rl,
-  [μοντέλο], table.cell(colspan: 3)[Internet], table.cell(colspan: 3)[SMS], table.cell(colspan: 3)[Calls],
-  ml,
-  [], [RMSE], [MAE], [MAPE %], [RMSE], [MAE], [MAPE %], [RMSE], [MAE], [MAPE %],
-  rl,
-  [Naive], [87,5], [58,6], [14,5], [43,0], [20,1], [#text(fill: luma(130))[518]], [23,7], [13,4], [#text(fill: luma(130))[1.637]],
-  [Seasonal naive], [227,3], [137,1], [35,1], [85,5], [38,8], [#text(fill: luma(130))[699]], [56,9], [32,3], [#text(fill: luma(130))[2.347]],
-  ml,
-  [ARIMA-x], [82,3], [53,0], [16,4], [53,0], [19,2], [#text(fill: luma(130))[374]], [21,7], [11,6], [#text(fill: luma(130))[3.587]],
-  ml,
-  [LSTM], [72,9], [51,1], [15,9], [45,8], [19,2], [#text(fill: luma(130))[513]], [21,6], [12,0], [#text(fill: luma(130))[3.204]],
-  [LSTM deseason], [98,9], [64,0], [21,0], [48,5], [19,0], [#text(fill: luma(130))[556]], [22,3], [12,2], [#text(fill: luma(130))[4.197]],
-  ml,
-  [TimesFM zero-shot], [*58,9*], [*38,2*], [*9,6*], [*40,1*], [*16,4*], [#text(fill: luma(130))[426]], [*18,0*], [*9,3*], [#text(fill: luma(130))[1.836]],
-  [TimesFM fine-tuned], [65,7], [42,8], [11,7], [44,5], [17,1], [#text(fill: luma(130))[513]], [18,5], [9,7], [#text(fill: luma(130))[1.959]],
-  rl,
-),
+  h5-table,
   caption: [RMSE, MAE και MAPE, long-term ($H = 5$). Γκρι: τιμές MAPE χωρίς νόημα.],
   kind: table,
 ) <tab:h5>

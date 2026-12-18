@@ -1,0 +1,9 @@
+{
+  "_note": "TimesFM fine-tuned: values copied from the tables of the report (the predictions were not saved). Replaced by results/timesfm_finetuned.pkl when it exists.",
+  "internet_h1": {"RMSE": 44.4, "MAE": 30.5, "MAPE": 8.0,  "MASE": 0.249},
+  "sms_h1":      {"RMSE": 31.3, "MAE": 14.2, "MAPE": 479,  "MASE": 0.536},
+  "calls_h1":    {"RMSE": 14.6, "MAE": 8.2,  "MAPE": 1692, "MASE": 0.366},
+  "internet_h5": {"RMSE": 65.7, "MAE": 42.8, "MAPE": 11.7, "MASE": 0.350},
+  "sms_h5":      {"RMSE": 44.5, "MAE": 17.1, "MAPE": 513,  "MASE": 0.645},
+  "calls_h5":    {"RMSE": 18.5, "MAE": 9.7,  "MAPE": 1959, "MASE": 0.436}
+}
